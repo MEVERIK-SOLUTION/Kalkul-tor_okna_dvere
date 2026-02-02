@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Kalkulačka výměny otvorů – Okna & Dveře (3D)</title>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <!-- Three.js (ES modules) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◻︎</div>
+      <div>
+        <div class="brand-title">Kalkulačka výměny otvorů</div>
+        <div class="brand-sub">Okna • Dveře • Portály • 3D vizualizace</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="btnNewProject" title="Vyčistit a začít nový projekt">Nový projekt</button>
+      <button class="btn" id="btnSaveProject" title="Uložit aktuální projekt">Uložit</button>
+      <button class="btn" id="btnExport" title="Exportovat projekt do JSON">Export JSON</button>
+      <label class="btn filelike" title="Importovat projekt z JSON">
+        Import JSON
+        <input type="file" id="fileImport" accept="application/json" />
+      </label>
+      <button class="btn primary" id="btnPdf">PDF nabídka</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="left">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Projekt</h2>
+          <div class="chip" id="projectIdChip"></div>
+        </div>
+
+        <div class="grid2">
+          <label>
+            <span>Zákazník</span>
+            <input id="clientName" placeholder="Jméno a příjmení / firma" />
+          </label>
+          <label>
+            <span>Email</span>
+            <input id="clientEmail" placeholder="email@..." />
+          </label>
+          <label>
+            <span>Telefon</span>
+            <input id="clientPhone" placeholder="+420 ..." />
+          </label>
+          <label>
+            <span>Adresa realizace</span>
+            <input id="siteAddress" placeholder="Ulice, město" />
+          </label>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="panel-head">
+          <h2>Nový otvor</h2>
+          <div class="hint">Tip: přidávej otvory po místnostech nebo fasádách (S/J/V/Z).</div>
+        </div>
+
+        <div class="grid2">
+          <label>
+            <span>Typ</span>
+            <select id="opType">
+              <option value="window">Okno</option>
+              <option value="door">Dveře</option>
+              <option value="balcony">Balkónové dveře</option>
+              <option value="hs">HS portál</option>
+              <option value="psk">PSK portál</option>
+            </select>
+          </label>
+          <label>
+            <span>Tvar</span>
+            <select id="opShape">
+              <option value="rect">Obdélník</option>
+              <option value="arch">Oblouk (horní)</option>
+              <option value="triangle">Trojúhelník</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Šířka (mm)</span>
+            <input id="opW" type="number" min="300" step="10" value="1200" />
+          </label>
+          <label>
+            <span>Výška (mm)</span>
+            <input id="opH" type="number" min="300" step="10" value="1500" />
+          </label>
+
+          <label>
+            <span>Kusy</span>
+            <input id="opQty" type="number" min="1" step="1" value="1" />
+          </label>
+          <label>
+            <span>Umístění (tag)</span>
+            <input id="opTag" placeholder="např. Obývák / Fasáda S" value="Fasáda J" />
+          </label>
+
+          <label>
+            <span>Materiál</span>
+            <select id="opMaterial">
+              <option value="pvc">PVC</option>
+              <option value="wood">Dřevo</option>
+              <option value="alu">Hliník</option>
+              <option value="woodalu">Dřevohliník</option>
+            </select>
+          </label>
+          <label>
+            <span>Zasklení</span>
+            <select id="opGlazing">
+              <option value="double">Dvojsklo</option>
+              <option value="triple" selected>Trojsklo</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Řada (inspirace VEKRA/PKS)</span>
+            <select id="opSeries"></select>
+          </label>
+          <label>
+            <span>Barva rámu</span>
+            <select id="opColor">
+              <option value="white">Bílá</option>
+              <option value="anthracite">Antracit</option>
+              <option value="oak">Zlatý dub</option>
+              <option value="natural">Přírodní</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="details" open>
+          <summary>Doplňky & práce</summary>
+          <div class="grid2">
+            <label class="check">
+              <input type="checkbox" id="wkRemoveOld" checked />
+              <span>Demontáž starých</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="wkDispose" checked />
+              <span>Odvoz & likvidace</span>
+            </label>
+            <label>
+              <span>Montáž</span>
+              <select id="wkInstall">
+                <option value="basic">Základní</option>
+                <option value="i3" selected>i3 (pásky + pěna)</option>
+                <option value="premium">Premium (i3 + detail)</option>
+              </select>
+            </label>
+            <label>
+              <span>Zednické začištění</span>
+              <select id="wkPlaster">
+                <option value="none">Bez</option>
+                <option value="standard" selected>Standard</option>
+                <option value="plus">Plus</option>
+              </select>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" id="wkSillInner" checked />
+              <span>Vnitřní parapet</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="wkSillOuter" checked />
+              <span>Venkovní parapet</span>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" id="wkInsect" />
+              <span>Síť proti hmyzu</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="wkShades" />
+              <span>Stínění (žaluzie/rolety)</span>
+            </label>
+          </div>
+        </details>
+
+        <div class="row">
+          <button class="btn primary" id="btnAdd">Přidat otvor</button>
+          <button class="btn" id="btnUpdate" disabled>Uložit úpravy</button>
+          <button class="btn danger" id="btnCancelEdit" disabled>Zrušit edit</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="panel-head">
+          <h2>Seznam otvorů</h2>
+          <div class="hint">Klikni na řádek pro edit. „Zobrazit v 3D“ zvýrazní otvor.</div>
+        </div>
+
+        <div class="tablewrap">
+          <table class="tbl" id="tblOpenings">
+            <thead>
+              <tr>
+                <th>Typ</th>
+                <th>Rozměr</th>
+                <th>Kusy</th>
+                <th>Materiál</th>
+                <th>Cena</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="panel-head">
+          <h2>Rekapitulace</h2>
+          <div class="hint" id="pricingHint"></div>
+        </div>
+
+        <div class="summary">
+          <div class="sumrow"><span>Plocha otvorů</span><strong id="sumArea">0,00 m²</strong></div>
+          <div class="sumrow"><span>Obvod spár</span><strong id="sumPerim">0,0 bm</strong></div>
+          <div class="sumrow"><span>Produkty</span><strong id="sumProducts">0 Kč</strong></div>
+          <div class="sumrow"><span>Práce & doplňky</span><strong id="sumWorks">0 Kč</strong></div>
+          <div class="sumrow"><span>Sleva</span><strong id="sumDiscount">0 Kč</strong></div>
+          <div class="sumrow total"><span>Celkem</span><strong id="sumTotal">0 Kč</strong></div>
+        </div>
+
+        <details class="details">
+          <summary>Nastavení ceny</summary>
+          <div class="grid2">
+            <label>
+              <span>DPH</span>
+              <select id="vatMode">
+                <option value="with_vat" selected>Včetně DPH</option>
+                <option value="no_vat">Bez DPH</option>
+              </select>
+            </label>
+            <label>
+              <span>Marže (%)</span>
+              <input id="marginPct" type="number" min="0" max="100" step="1" value="18" />
+            </label>
+            <label>
+              <span>Sleva (%)</span>
+              <input id="discountPct" type="number" min="0" max="80" step="1" value="0" />
+            </label>
+            <label>
+              <span>Doprava (Kč)</span>
+              <input id="travelFee" type="number" min="0" step="50" value="0" />
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <footer class="footnote">
+        <div>
+          Pozn.: Katalog je **ukázkový** (inspirovaný veřejnými informacemi o materiálech/produktech VEKRA a PKS okna) a ceny jsou modelové.
+        </div>
+      </footer>
+    </section>
+
+    <section class="right">
+      <div class="viewer">
+        <div class="viewer-top">
+          <div class="viewer-title">3D náhled</div>
+          <div class="viewer-actions">
+            <button class="btn" id="btnOrbit">Orbit</button>
+            <button class="btn" id="btnFP">First-person</button>
+            <button class="btn" id="btnResetCam">Reset</button>
+            <button class="btn" id="btnToggleWall">Stěna</button>
+          </div>
+        </div>
+
+        <div class="canvaswrap">
+          <canvas id="c3d"></canvas>
+          <div class="overlay" id="overlayFp">
+            <div class="overlay-card">
+              <div class="overlay-title">First-person režim</div>
+              <div class="overlay-text">
+                Klikni do scény pro zámek myši. Ovládání: <b>WASD</b>, skok <b>Space</b>, únik <b>Esc</b>.
+              </div>
+              <button class="btn primary" id="btnEnterFp">Vstoupit</button>
+            </div>
+          </div>
+          <div class="toast" id="toast"></div>
+        </div>
+
+        <div class="viewer-bottom">
+          <div class="mini">
+            <div class="mini-kpi"><span>Vybraný otvor</span><strong id="kpiSel">—</strong></div>
+            <div class="mini-kpi"><span>FPS (odhad)</span><strong id="kpiFps">—</strong></div>
+            <div class="mini-kpi"><span>Kvalita</span><strong id="kpiQuality">Auto</strong></div>
+          </div>
+          <div class="mini hint">
+            3D je optimalizované (instancing, frustum culling, adaptivní kvalita). U extrémních projektů sniž kvalitu v kódu (renderer.setPixelRatio).
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
